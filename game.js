@@ -134,7 +134,7 @@ function applyQuality(){
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   shLight.castShadow = QL>=1;
   if(QL>=1){ shLight.shadow.mapSize.set(QL===2?1024:512, QL===2?1024:512); if(shLight.shadow.map){ shLight.shadow.map.dispose(); shLight.shadow.map=null; } }
-  if(ENVTEX) scene.environment = ENVTEX;
+  if(ENVTEX){ scene.environment = ENVTEX; vmScene.environment = ENVTEX; }
   const ei = QL===0?0.2:QL===1?0.5:0.8;
   const ns = QL===0?0:QL===1?0.55:1;
   scene.traverse(o=>{
@@ -147,6 +147,7 @@ function applyQuality(){
       m.needsUpdate=true;
     }
   });
+  vmScene.traverse(o=>{ if(!o.material) return; const l=Array.isArray(o.material)?o.material:[o.material]; for(const m of l){ if(m.envMapIntensity!==undefined){ m.envMapIntensity=ei; m.needsUpdate=true; } } });
   resize();
 }
 
@@ -245,6 +246,12 @@ const lampGlow=new THREE.Mesh(new THREE.SphereGeometry(0.1,10,8),new THREE.MeshB
 lampGlow.position.copy(bulbL.position); scene.add(lampGlow);
 
 /* ---------------- collision ---------------- */
+const ROOM={x1:-6.05,x2:6.05,z1:-8.05,z2:9.05};
+function clampRoom(p,m=0.45){
+  p.x=clamp(p.x,ROOM.x1+m,ROOM.x2-m);
+  p.z=clamp(p.z,ROOM.z1+m,ROOM.z2-m);
+  return p;
+}
 function collide(p,r){
   for(const w of WALLS){
     if(w.on===false) continue;
@@ -611,7 +618,7 @@ function stepChar(c,tx,tz,dt,speed){
   if(d>0.06){
     const sp=Math.min(speed,d/dt*0.9);
     c.pos.x+=dx/d*sp*dt; c.pos.z+=dz/d*sp*dt;
-    collide(c.pos,0.3);
+    collide(c.pos,0.46); clampRoom(c.pos,0.46);
     faceTo(c,tx,tz,dt,7);
     moved=sp;
   }
@@ -834,7 +841,7 @@ function updateMates(dt){
     if(pd<1.35&&pd>0.001){
       const ux=(m.pos.x-player.pos.x)/pd, uz=(m.pos.z-player.pos.z)/pd;
       m.pos.x=player.pos.x+ux*1.35; m.pos.z=player.pos.z+uz*1.35;
-      collide(m.pos,0.3); m.root.position.set(m.pos.x,0,m.pos.z);
+      collide(m.pos,0.46); clampRoom(m.pos,0.46); m.root.position.set(m.pos.x,0,m.pos.z);
     }
     m.moving=d>0.35;
     if(m.moving) faceTo(m,tx,tz,dt,7);
@@ -1051,17 +1058,108 @@ function makeGrenade(){
   g.position.set(0.03,-0.175,-0.40); g.rotation.set(0.12,0.35,0.16); g.scale.setScalar(0.72);
   return g;
 }
-const vm={pistol:makePistol(),grenade:makeGrenade()};
-camera.add(vm.pistol); camera.add(vm.grenade);
-vm.pistol.visible=false; vm.grenade.visible=false;
+/* ---- first-person overlay: weapon + hands, drawn on top of the world ---- */
+const vmScene=new THREE.Scene();
+const vmCam=new THREE.PerspectiveCamera(56,1,0.01,6);
+vmScene.add(new THREE.HemisphereLight(0xd8e6f2,0x2c333a,2.1));
+const vmKey=new THREE.DirectionalLight(0xfff2e2,3.0); vmKey.position.set(-1.0,1.4,1.2); vmScene.add(vmKey);
+const vmFill=new THREE.PointLight(0xffd9b0,1.2,2.0); vmFill.position.set(0.35,0.25,0.15); vmScene.add(vmFill);
+const vmRim=new THREE.DirectionalLight(0x9fc0e6,1.5); vmRim.position.set(1.3,0.5,-1.1); vmScene.add(vmRim);
+
+const M_SKIN=new THREE.MeshStandardMaterial({color:0x6d4a33,roughness:0.82,metalness:0.02});
+const M_GLOVE=new THREE.MeshStandardMaterial({color:0x474e56,roughness:0.66,metalness:0.14});
+const M_KNUCK=new THREE.MeshStandardMaterial({color:0x7c848d,roughness:0.5,metalness:0.3});
+const M_SLEEVE=new THREE.MeshStandardMaterial({color:0x1d2731,roughness:0.88,metalness:0.04});
+const M_STEEL=new THREE.MeshStandardMaterial({color:0x3d444c,roughness:0.44,metalness:0.8});
+const M_POLY=new THREE.MeshStandardMaterial({color:0x22262a,roughness:0.55,metalness:0.25});
+const M_TAN=new THREE.MeshStandardMaterial({color:0x4a4034,roughness:0.78,metalness:0.08});
+function limb(a,b,r1,r2,m){
+  const A=new THREE.Vector3().fromArray(a), B=new THREE.Vector3().fromArray(b);
+  const d=new THREE.Vector3().subVectors(B,A), len=d.length();
+  const g=new THREE.Mesh(new THREE.CylinderGeometry(r2,r1,len,12,1),m);
+  g.position.copy(A).addScaledVector(d,0.5);
+  g.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());
+  return g;
+}
+function hand(p,rx,ry,rz,scale=1){
+  const h=new THREE.Group();
+  const palm=new THREE.Mesh(roundedBox(0.052,0.082,0.07,0.016,2),M_GLOVE);
+  h.add(palm);
+  for(let i=0;i<4;i++){
+    const f=new THREE.Mesh(roundedBox(0.014,0.03,0.058,0.008,2),M_GLOVE);
+    f.position.set(-0.021+i*0.014,-0.028,-0.048); f.rotation.x=-0.5; h.add(f);
+  }
+  const th=new THREE.Mesh(roundedBox(0.017,0.026,0.05,0.008,2),M_GLOVE);
+  th.position.set(0.028,0.006,-0.03); th.rotation.set(0.2,0.4,0); h.add(th);
+  const cuff=new THREE.Mesh(roundedBox(0.062,0.05,0.055,0.014,2),M_GLOVE);
+  cuff.position.set(0,0.052,0.012); h.add(cuff);
+  const kn=new THREE.Mesh(roundedBox(0.05,0.016,0.03,0.006,2),M_KNUCK);
+  kn.position.set(0,0.012,-0.032); h.add(kn);
+  h.position.set(p[0],p[1],p[2]); h.rotation.set(rx,ry,rz); h.scale.setScalar(scale);
+  return h;
+}
+function makeRifleVM(){
+  const g=new THREE.Group();
+  const add=(m,x,y,z,rx,ry,rz)=>{ m.position.set(x,y,z); if(rx||ry||rz) m.rotation.set(rx||0,ry||0,rz||0); g.add(m); return m; };
+  add(new THREE.Mesh(roundedBox(0.072,0.082,0.30,0.014,2),M_STEEL),0,0,-0.03);
+  add(new THREE.Mesh(roundedBox(0.058,0.058,0.20,0.016,2),M_POLY),0,0.002,-0.22);
+  const bar=new THREE.Mesh(new THREE.CylinderGeometry(0.0115,0.0115,0.26,12),M_STEEL); bar.rotation.x=Math.PI/2; add(bar,0,0.012,-0.36);
+  add(new THREE.Mesh(new THREE.CylinderGeometry(0.019,0.019,0.05,12),M_STEEL),0,0.012,-0.50,Math.PI/2);
+  add(new THREE.Mesh(roundedBox(0.044,0.125,0.072,0.012,2),M_POLY),0,-0.098,-0.055,0.14);
+  add(new THREE.Mesh(roundedBox(0.04,0.115,0.055,0.014,2),M_POLY),0,-0.088,0.085,-0.30);
+  add(new THREE.Mesh(roundedBox(0.05,0.068,0.17,0.014,2),M_POLY),0,-0.004,0.175);
+  add(new THREE.Mesh(roundedBox(0.03,0.014,0.26,0.005,2),M_STEEL),0,0.049,-0.10);
+  add(new THREE.Mesh(roundedBox(0.036,0.042,0.095,0.008,2),M_STEEL),0,0.078,-0.03);
+  const lens=new THREE.Mesh(new THREE.CylinderGeometry(0.014,0.014,0.01,12),new THREE.MeshStandardMaterial({color:0x8fb6d8,roughness:0.15,metalness:0.6}));
+  lens.rotation.x=Math.PI/2; add(lens,0,0.078,-0.082);
+  const ch=new THREE.Mesh(roundedBox(0.016,0.02,0.04,0.005,2),M_STEEL); add(ch,0.03,0.055,0.01);
+  /* right hand on the grip + forearm from the bottom of the screen */
+  const rh=hand([0.004,-0.092,0.098],0.1,0.06,0.12,1.3); g.add(rh);
+  const armR=limb([0.008,-0.118,0.135],[0.22,-0.50,0.30],0.036,0.05,M_SLEEVE); g.add(armR);
+  g.add(limb([0.006,-0.11,0.125],[0.03,-0.19,0.19],0.033,0.038,M_GLOVE));
+  /* left hand on the handguard + forearm */
+  const lh=hand([-0.006,-0.036,-0.245],0.1,-0.3,2.85,1.35); g.add(lh);
+  const armL=limb([-0.026,-0.066,-0.21],[-0.34,-0.48,0.14],0.034,0.048,M_SLEEVE); g.add(armL);
+  g.add(limb([-0.018,-0.055,-0.245],[-0.045,-0.13,-0.02],0.031,0.036,M_GLOVE));
+  const fl=new THREE.Mesh(new THREE.PlaneGeometry(0.13,0.13),new THREE.MeshBasicMaterial({map:FLASHTEX,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,opacity:0.95}));
+  fl.position.set(0,0.012,-0.53); fl.visible=false; g.add(fl);
+  g.userData.flash=fl; g.userData.arms=[armR,armL];
+  g.scale.setScalar(0.56); g.position.set(0.245,-0.125,-0.66); g.rotation.set(-0.05,0.05,0.03);
+  return g;
+}
+function makeFlashTex(){
+  const N=128,c=document.createElement('canvas');c.width=c.height=N;const x=c.getContext('2d');
+  const g=x.createRadialGradient(N/2,N/2,2,N/2,N/2,N/2);
+  g.addColorStop(0,'rgba(255,246,214,1)');g.addColorStop(0.35,'rgba(255,186,92,0.75)');g.addColorStop(1,'rgba(255,140,40,0)');
+  x.fillStyle=g;x.fillRect(0,0,N,N);
+  const s=x.createRadialGradient(N/2,N/2,1,N/2,N/2,N/2*0.55);
+  return new THREE.CanvasTexture(c);
+}
+const FLASHTEX=makeFlashTex();
+const vm={rifle:makeRifleVM(),pistol:makePistol(),grenade:makeGrenade()};
+vmScene.add(vm.rifle); vmScene.add(vm.pistol); vmScene.add(vm.grenade);
+/* glove on the pistol and grenade too */
+const phand=hand([0.0,-0.072,0.03],0.1,0,0.1,0.9); vm.pistol.add(phand);
+vm.pistol.add(limb([0.0,-0.10,0.06],[0.06,-0.26,0.34],0.03,0.045,M_SLEEVE));
+const ghand=hand([0.0,-0.03,0.02],0.0,0,0.0,0.85); vm.grenade.add(ghand);
+vm.grenade.add(limb([0.0,-0.07,0.05],[0.05,-0.24,0.30],0.028,0.042,M_SLEEVE));
+vm.pistol.visible=false; vm.grenade.visible=false; vm.rifle.visible=true;
+
+function renderAll(){
+  renderer.render(scene,camera);
+  if(QP0.get('novm')==='1') return;
+  renderer.autoClear=false; renderer.clearDepth();
+  renderer.render(vmScene,vmCam);
+  renderer.autoClear=true;
+}
 
 function switchWeapon(w){
   if(!WPN[w]||player.wp===w) return;
   WPN[player.wp].mag=player.mag; WPN[player.wp].res=player.res;
   player.wp=w; player.reload=0; player.rof=0; player.draw=0.42;
   if(w!=='grenade'){ player.mag=WPN[w].mag; player.res=WPN[w].res; }
-  vm.pistol.visible=(w==='pistol'); vm.grenade.visible=(w==='grenade');
-  const gunEl=el('gun'); if(gunEl) gunEl.style.display=(w==='rifle')?'block':'none';
+  vm.pistol.visible=(w==='pistol'); vm.grenade.visible=(w==='grenade'); vm.rifle.visible=(w==='rifle');
+  const gunEl=el('gun'); if(gunEl) gunEl.style.display='none';
   document.querySelectorAll('.wsq').forEach(s=>s.classList.toggle('on',s.dataset.w===w));
   sfxClick(330,0.08); setTimeout(()=>sfxClick(205,0.07),130);
   msg(w==='rifle'?'البندقية':(w==='pistol'?'المسدس':'قنبلة صوتية'));
@@ -1130,7 +1228,6 @@ function updateAim(dt){
 }
 function updateWeapon(dt){
   wpnT+=dt;
-  const g=el('gun');
   const sp=player.spd, spF=Math.min(1,sp/2.6);
   const wpn=WPN[player.wp];
   if(player.rof>0) player.rof=Math.max(0,player.rof-dt);
@@ -1150,13 +1247,18 @@ function updateWeapon(dt){
   const eA=easeIO(player.adsT), eS=easeIO(player.scopeT), st=1-eA;
   const x=(swayX+bobX)*st-112*eA;
   const y=(bobY+recY+rl*30)*st+breath*(1-0.6*eA)+6*eA;
-  const rot=(-17+swayR+recR-rl*10+Math.sin(player.bob)*0.7*spF)*st+9*eA;
-  g.style.transform='translate('+x.toFixed(2)+'px,'+y.toFixed(2)+'px) rotate('+rot.toFixed(2)+'deg) scale('+(1+0.06*eA).toFixed(3)+')';
-  g.style.opacity=(1-eS).toFixed(3);
   const drift=1/1250, dw=player.draw>0?(player.draw/0.42):0, rec=(player.rec||0);
+  if(vm.rifle.visible){
+    const R=vm.rifle;
+    R.position.set(0.245+x*drift-0.245*eA, -0.125-y*drift-0.14*dw-0.075*eA, -0.66+rec*0.08-0.05*eA);
+    R.rotation.set(0.01+rec*0.30-rl*0.45+Math.sin(player.bob)*0.004*spF, -0.05*(1-eA)+swayR*0.0016, 0.02+rl*0.34+swayR*0.001);
+    R.userData.flash.visible = rec>0.35 && player.wp==='rifle';
+    const hideArms=eA>0.42;
+    R.userData.arms.forEach(a=>{ a.visible=!hideArms; });
+  }
   if(vm.pistol.visible){
-    vm.pistol.position.set(-0.025+x*drift, -0.20-y*drift-0.24*dw, -0.42+rec*0.05);
-    vm.pistol.rotation.set(0.04+rec*0.18, 0.98+swayR*0.012, 0.05+dw*0.55);
+    vm.pistol.position.set(-0.025+x*drift-0.02*eA, -0.20-y*drift-0.24*dw+0.04*eA, -0.42+rec*0.05);
+    vm.pistol.rotation.set(0.04+rec*0.18, 0.98*(1-eA)+swayR*0.012, 0.05+dw*0.55);
   }
   if(vm.grenade.visible){
     const th=player.throwT>0?(1-player.throwT/0.85):0;
@@ -1214,13 +1316,13 @@ function frame(t){
   if(!isFinite(dt)||dt<=0) dt=1/60;
   dt=Math.min(dt,0.05);
   if(SIM!==null){
-    if(SIMFROZEN){ renderer.render(scene,camera); return; }
+    if(SIMFROZEN){ renderAll(); return; }
     simDrive(1/60); update(1/60); frameN++;
     if(frameN%300===0) document.title='RUN '+SIMSTEP+' '+probe();
     return;
   }
   update(dt);
-  renderer.render(scene,camera);
+  renderAll();
 }
 
 /* ---------------- sim harness ---------------- */
@@ -1333,7 +1435,7 @@ function finishSim(){
       camera.rotation.set(player.pitch,player.yaw,0,'YXZ');
     }
   }
-  renderer.render(scene,camera);
+  renderAll();
   updateAim(0.016); updateWeapon(0.016);
   document.title='SIM '+probe();
 }
@@ -1343,6 +1445,7 @@ function resize(){
   const w=innerWidth,h=innerHeight;
   renderer.setSize(w,h,false);
   camera.aspect=w/h; camera.updateProjectionMatrix();
+  vmCam.aspect=w/h; vmCam.updateProjectionMatrix();
   const s=Math.min(w/844,h/390);
   el('stage').style.transform='translate(-50%,-50%) scale('+s+')';
   applyInsets();
@@ -1440,7 +1543,7 @@ loader.loadAsync('lib/Soldier.glb').then(async gltf=>{
   updateHUD();
   camera.position.set(player.pos.x,1.64,player.pos.z);
   camera.rotation.set(player.pitch,player.yaw,0,'YXZ');
-  renderer.render(scene,camera);
+  renderAll();
   if(SIM!==null){
     const im=new Image(); im.src='/sleep/'+(QP.get('sleep')||9000);
     document.title='READY '+probe(); startGame();

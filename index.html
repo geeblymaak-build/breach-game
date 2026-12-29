@@ -50,7 +50,11 @@ html,body{width:100%;height:100%;overflow:hidden;background:#06080a;font-family:
  background:radial-gradient(circle at 36% 30%,#58636e,#1d2329 70%);border:1px solid rgba(190,204,216,.4);
  box-shadow:0 5px 16px rgba(0,0,0,.55),inset 0 -2px 6px rgba(0,0,0,.5);will-change:transform}
 /* ---------- right cluster ---------- */
-.cmd{position:absolute;right:calc(16px + var(--sr,0px));bottom:calc(14px + var(--sb,0px));display:flex;align-items:flex-end;gap:10px;pointer-events:none}
+.cmd{position:absolute;right:calc(296px + var(--sr,0px));bottom:calc(10px + var(--sb,0px));display:flex;align-items:flex-end;gap:10px;pointer-events:none}
+.rcol{position:absolute;right:calc(12px + var(--sr,0px));top:calc(62px + var(--st,0px));display:flex;flex-direction:column;gap:5px;pointer-events:none;z-index:8}
+.rcol .b{width:38px;height:38px}
+.rcol .b svg{width:15px;height:15px}
+.rcol .b b{font-size:7px}
 .grid{display:grid;grid-template-columns:60px 60px;gap:9px}
 .grid.g2{grid-template-columns:60px}
 .b{width:60px;height:60px;border-radius:50%;pointer-events:auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
@@ -76,17 +80,25 @@ html,body{width:100%;height:100%;overflow:hidden;background:#06080a;font-family:
  box-shadow:0 3px 10px rgba(0,0,0,.5);font-size:10.5px;font-weight:800;color:#DCD5C8}
 #fsExit svg{width:13px;height:13px}
 #fsExit:active{transform:translateY(1px)}
-/* ---------- weapon bar ---------- */
-.wbar{display:flex;flex-direction:column;gap:7px;pointer-events:auto}
-.ws{width:50px;height:50px;border-radius:14px;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
- background:linear-gradient(180deg,rgba(32,38,45,.95),rgba(9,12,15,.95));border:1.5px solid rgba(175,195,210,.34);
- box-shadow:0 3px 10px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.07);transition:transform .07s,background .12s,border-color .12s}
-.ws svg{width:22px;height:22px;opacity:.82}
-.ws b{font-size:7.4px;font-weight:800;color:#C9C2B5;line-height:1}
-.ws.on{background:linear-gradient(180deg,#E8823F,#A8410F);border-color:#F7A972;box-shadow:0 0 14px rgba(232,116,59,.4),inset 0 1px 0 rgba(255,255,255,.2)}
-.ws.on b{color:#FFF7ED}.ws.on svg{opacity:1}
-.ws i{position:absolute;top:-5px;left:-5px;min-width:17px;height:17px;border-radius:9px;background:#C8102E;color:#fff;
- font-style:normal;font-size:9.5px;font-weight:900;display:flex;align-items:center;justify-content:center;border:1.5px solid rgba(6,9,12,.9)}
+.qrow{display:flex;gap:7px;justify-content:center;margin-top:10px;direction:rtl}
+.qp{height:28px;padding:0 13px;border-radius:14px;display:flex;align-items:center;font-size:10.5px;font-weight:800;color:#C9C2B5;
+ background:linear-gradient(180deg,rgba(36,42,49,.92),rgba(10,13,16,.94));border:1.5px solid rgba(175,195,210,.28);pointer-events:auto}
+.qp.on{background:linear-gradient(180deg,#E8823F,#A8410F);border-color:#F7A972;color:#FFF7ED}
+.qlbl{font-size:9.5px;font-weight:800;color:#7F8B98;margin-top:9px;text-align:center}
+/* ---------- weapon strip ---------- */
+.wstrip.hide{display:none}
+.wstrip{position:absolute;left:auto;right:calc(14px + var(--sr,0px));bottom:calc(12px + var(--sb,0px));top:auto;transform:none;display:flex;gap:6px;direction:ltr;pointer-events:auto;z-index:8}
+.wsq{width:44px;height:44px;border-radius:12px;position:relative;display:flex;align-items:center;justify-content:center;
+ background:linear-gradient(180deg,rgba(32,38,45,.92),rgba(9,12,15,.94));border:1.5px solid rgba(175,195,210,.28);
+ box-shadow:0 3px 10px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.07);transition:transform .07s,background .12s,border-color .12s}
+.wsq svg{width:26px;height:26px;opacity:.86}
+.wsq u{position:absolute;top:3px;left:4px;font-size:8.5px;font-weight:900;color:#8FA3B4;text-decoration:none;line-height:1}
+.wsq.on{background:linear-gradient(180deg,#E8823F,#A8410F);border-color:#F7A972;box-shadow:0 0 14px rgba(232,116,59,.4),inset 0 1px 0 rgba(255,255,255,.2)}
+.wsq.on svg{opacity:1}.wsq.on u{color:#FFE9D6}
+.wsq.lock{opacity:.42;border-style:dashed}
+.wsq.lock svg{width:15px;height:15px;opacity:.6}
+.wsq i{position:absolute;top:-5px;right:-5px;min-width:16px;height:16px;border-radius:8px;background:#C8102E;color:#fff;
+ font-style:normal;font-size:9px;font-weight:900;display:flex;align-items:center;justify-content:center;border:1.5px solid rgba(6,9,12,.9)}
 /* ---------- scope ---------- */
 #scopeOv{position:absolute;inset:0;pointer-events:none;opacity:0;display:none;z-index:5}
 .tl,.tr,.obj,.cmd,.stick,.msg{z-index:8}
@@ -107,7 +119,7 @@ html,body{width:100%;height:100%;overflow:hidden;background:#06080a;font-family:
 .tag.sgt{border-color:rgba(240,178,74,.6);box-shadow:0 0 12px rgba(240,178,74,.16)}
 .tag .dot{width:6px;height:6px;border-radius:50%;background:#8FE0A8;box-shadow:0 0 6px rgba(143,224,168,.8)}
 /* ---------- hints / messages ---------- */
-.msg{position:absolute;left:50%;top:96px;transform:translateX(-50%);padding:7px 14px;border-radius:10px;font-size:12.5px;font-weight:800;
+.msg{position:absolute;left:50%;top:110px;transform:translateX(-50%);padding:7px 14px;border-radius:10px;font-size:12.5px;font-weight:800;
  color:#F4EADC;opacity:0;transition:opacity .25s;white-space:nowrap}
 .msg.show{opacity:1}
 .cross{position:absolute;left:50%;top:50%;width:16px;height:16px;transform:translate(-50%,-50%);opacity:.7;pointer-events:none}
@@ -141,6 +153,14 @@ html,body{width:100%;height:100%;overflow:hidden;background:#06080a;font-family:
     <div class="chip glass g" id="cComp"><svg viewBox="0 0 24 24"><path d="M12 2l3 6 6 .9-4.5 4.3 1.1 6.1L12 16.4 6.4 19.3l1.1-6.1L3 8.9 9 8z" fill="#8FE0A8"/></svg><b id="compN">100</b><span>الالتزام</span></div>
   </div>
 
+  <div class="wstrip hide" id="wstrip">
+    <div class="wsq on" data-w="rifle"><u>1</u><svg viewBox="0 0 24 24"><path d="M2 13h11l2-2h4l3 1v2h-3l-2 1H9l-1 2H5l1-2H2z" fill="#DCD5C8"/><rect x="7" y="9" width="4" height="2" fill="#DCD5C8"/></svg></div>
+    <div class="wsq" data-w="pistol"><u>2</u><svg viewBox="0 0 24 24"><path d="M4 8h14v4h-3l-1 1h-2l-1 7H8l1-7H4z" fill="#DCD5C8"/><rect x="9" y="6" width="6" height="2" fill="#DCD5C8"/></svg></div>
+    <div class="wsq" data-w="grenade"><u>3</u><svg viewBox="0 0 24 24"><rect x="8" y="7" width="8" height="12" rx="2" fill="#DCD5C8"/><rect x="10" y="4" width="4" height="3" fill="#DCD5C8"/><path d="M14 5h4v2h-2" stroke="#DCD5C8" stroke-width="1.6" fill="none"/></svg><i id="gnum">3</i></div>
+    <div class="wsq lock"><u>4</u><svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="10" rx="2" fill="#9DB3C6"/><path d="M8 10V7a4 4 0 018 0v3" stroke="#9DB3C6" stroke-width="2" fill="none"/></svg></div>
+    <div class="wsq lock"><u>5</u><svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="10" rx="2" fill="#9DB3C6"/><path d="M8 10V7a4 4 0 018 0v3" stroke="#9DB3C6" stroke-width="2" fill="none"/></svg></div>
+  </div>
+
   <div class="tr">
     <div class="n" id="clock">01:30</div>
     <div class="bar"><i id="tbar"></i></div>
@@ -153,24 +173,18 @@ html,body{width:100%;height:100%;overflow:hidden;background:#06080a;font-family:
   <div id="fsExit"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke="#DCD5C8" stroke-width="2.4" stroke-linecap="round"/></svg><span>خروج</span></div>
   <div class="stick" id="stick"><i class="u"></i><i class="d"></i><i class="l"></i><i class="r"></i><div class="knob" id="knob"></div></div>
 
-  <img class="gun" id="gun" src="weapon.png" alt="">
+  <img class="gun" id="gun" src="weapon.png" alt="" style="display:none">
+
+  <div class="rcol" id="rcol">
+    <div class="b ready" id="bBreach"><svg viewBox="0 0 24 24"><path d="M12 2l2.2 6.6H21l-5.4 4 2.1 6.6L12 15.2 6.3 19.2l2.1-6.6L3 8.6h6.8z" fill="#DCD5C8"/></svg><b>اقتحم</b></div>
+    <div class="b" id="bStack"><svg viewBox="0 0 24 24"><path d="M4 18h7v-3H4zM13 18h7v-3h-7zM4 12h7V9H4zM13 12h7V9h-7z" fill="#DCD5C8"/></svg><b>اتجمّع</b></div>
+    <div class="b" id="bAim"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7" fill="none" stroke="#DCD5C8" stroke-width="1.6"/><path d="M12 1.5v5.5M12 17v5.5M1.5 12H7M17 12h5.5" stroke="#DCD5C8" stroke-width="1.6"/></svg><b>صوّب</b></div>
+    <div class="b" id="bScope"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.5" fill="none" stroke="#DCD5C8" stroke-width="1.6"/><path d="M9 13.6l3-4.8 3 4.8z" fill="#DCD5C8"/><path d="M4 12h2.4M17.6 12H20" stroke="#DCD5C8" stroke-width="1.6"/></svg><b>المنظار</b></div>
+    <div class="b" id="bStop"><svg viewBox="0 0 24 24"><path d="M12 3a7 7 0 017 7v4a7 7 0 01-14 0v-4a7 7 0 017-7zm-3 7v4a3 3 0 006 0v-4a3 3 0 00-6 0z" fill="#DCD5C8"/></svg><b>أوقفه</b></div>
+    <div class="b" id="bFlash"><svg viewBox="0 0 24 24"><path d="M12 2c3 4 5 6 5 9a5 5 0 01-10 0c0-3 2-5 5-9z" fill="#DCD5C8"/></svg><b>ارمِ قنبلة</b></div>
+  </div>
 
   <div class="cmd">
-    <div class="wbar" id="wbar">
-      <div class="ws on" id="wRifle" data-w="rifle"><svg viewBox="0 0 24 24"><path d="M2 13h11l2-2h4l3 1v2h-3l-2 1H9l-1 2H5l1-2H2z" fill="#DCD5C8"/><rect x="7" y="9" width="4" height="2" fill="#DCD5C8"/></svg><b>بندقية</b></div>
-      <div class="ws" id="wPistol" data-w="pistol"><svg viewBox="0 0 24 24"><path d="M4 8h14v4h-3l-1 1h-2l-1 7H8l1-7H4z" fill="#DCD5C8"/><rect x="9" y="6" width="6" height="2" fill="#DCD5C8"/></svg><b>مسدس</b></div>
-      <div class="ws" id="wGren" data-w="grenade"><svg viewBox="0 0 24 24"><rect x="8" y="7" width="8" height="12" rx="2" fill="#DCD5C8"/><rect x="10" y="4" width="4" height="3" fill="#DCD5C8"/><path d="M14 5h4v2h-2" stroke="#DCD5C8" stroke-width="1.6" fill="none"/></svg><b>قنبلة</b><i id="gnum">3</i></div>
-    </div>
-    <div class="grid">
-      <div class="b" id="bStack"><svg viewBox="0 0 24 24"><path d="M4 18h7v-3H4zM13 18h7v-3h-7zM4 12h7V9H4zM13 12h7V9h-7z" fill="#DCD5C8"/></svg><b>اتجمّع</b></div>
-      <div class="b ready" id="bBreach"><svg viewBox="0 0 24 24"><path d="M12 2l2.2 6.6H21l-5.4 4 2.1 6.6L12 15.2 6.3 19.2l2.1-6.6L3 8.6h6.8z" fill="#DCD5C8"/></svg><b>اقتحم</b></div>
-      <div class="b" id="bFlash"><svg viewBox="0 0 24 24"><path d="M12 2c3 4 5 6 5 9a5 5 0 01-10 0c0-3 2-5 5-9z" fill="#DCD5C8"/></svg><b>ارمِ قنبلة</b></div>
-      <div class="b" id="bStop"><svg viewBox="0 0 24 24"><path d="M12 3a7 7 0 017 7v4a7 7 0 01-14 0v-4a7 7 0 017-7zm-3 7v4a3 3 0 006 0v-4a3 3 0 00-6 0z" fill="#DCD5C8"/></svg><b>أوقفه</b></div>
-    </div>
-    <div class="grid g2">
-      <div class="b" id="bAim"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7" fill="none" stroke="#DCD5C8" stroke-width="1.6"/><path d="M12 1.5v5.5M12 17v5.5M1.5 12H7M17 12h5.5" stroke="#DCD5C8" stroke-width="1.6"/></svg><b>صوّب</b></div>
-      <div class="b" id="bScope"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.5" fill="none" stroke="#DCD5C8" stroke-width="1.6"/><path d="M9 13.6l3-4.8 3 4.8z" fill="#DCD5C8"/><path d="M4 12h2.4M17.6 12H20" stroke="#DCD5C8" stroke-width="1.6"/></svg><b>المنظار</b></div>
-    </div>
     <div class="fire" id="bFire"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="none" stroke="#FFF3E6" stroke-width="2"/><circle cx="12" cy="12" r="2.4" fill="#FFF3E6"/></svg></div>
   </div>
 
@@ -195,6 +209,12 @@ html,body{width:100%;height:100%;overflow:hidden;background:#06080a;font-family:
     <h1>الـ<span>اقتحام</span></h1>
     <p>شقة رقم ٤ — الدور الثالث.<br>حاصر، اقتحم، وأمّن الرهائن. مش ترمي على واحد مستسلم.</p>
     <button class="go" id="btnStart">ابدأ العملية</button>
+    <div class="qlbl">جودة الرسومات</div>
+    <div class="qrow" id="qrow">
+      <div class="qp" data-q="low">منخفض</div>
+      <div class="qp" data-q="med">متوسط</div>
+      <div class="qp" data-q="high">عالي</div>
+    </div>
     <div class="sub">حرّك بالعصا على الشمال، بص بالشمال والدبابة على الشاشة</div>
   </div></div>
 
@@ -206,5 +226,5 @@ html,body{width:100%;height:100%;overflow:hidden;background:#06080a;font-family:
 
 </div></div>
 <script type="importmap">{"imports":{"three":"./lib/three.module.js"}}</script>
-<script type="module" src="./game.js"></script>
+<script type="module" src="./game.js?v=5"></script>
 </body></html>
